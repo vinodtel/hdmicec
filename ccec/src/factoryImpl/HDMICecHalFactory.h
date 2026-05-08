@@ -7,6 +7,7 @@
 
 class HDMICecHalFactory {
 public:
+    static std::unique_ptr<HDMICecHal> Create();
     static std::unique_ptr<HDMICecHal> Create(bool aidl_hal_available);
 };
 

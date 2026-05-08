@@ -31,6 +31,9 @@ libRCEC_la_SOURCES = CECFrame.cpp \
                      OpCode.cpp \
                      Connection.cpp \
                      Driver.cpp \
+                     factoryImpl/AidlHAL.cpp \
+                     factoryImpl/vHAL.cpp \
+                     factoryImpl/HDMICecHalFactory.cpp \
                      MessageDecoder.cpp
 
 libRCEC_la_LDFLAGS = -lpthread

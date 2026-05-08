@@ -46,12 +46,11 @@
 #include "ccec/Exception.hpp"
 #include "DriverImpl.hpp"
 #include "ccec/OpCode.hpp"
+#include "factoryImpl/HDMICecHalFactory.h"
 
 using CCEC_OSAL::AutoLock;
 
 CCEC_BEGIN_NAMESPACE
-
-#include "ccec/drivers/hdmi_cec_driver.h"
 
 size_t write(const unsigned char *buf, size_t len);
 
@@ -84,7 +83,7 @@ void DriverImpl::DriverTransmitCallback(int handle, void *callbackData, int resu
 	}
 }
 
-DriverImpl::DriverImpl() : status(CLOSED), nativeHandle(0)
+DriverImpl::DriverImpl() : status(CLOSED), nativeHandle(0), hdmiCecHal(HDMICecHalFactory::Create())
 {
 	CCEC_LOG( LOG_DEBUG, "Creating DriverImpl done\r\n");
 }
@@ -116,13 +115,10 @@ void DriverImpl::open(void) noexcept(false)
 			#endif
 		}
 
-		int err = HdmiCecOpen(&nativeHandle);
+		int err = hdmiCecHal->Open(&nativeHandle, DriverReceiveCallback, 0, DriverTransmitCallback, 0);
 		if (err !=  HDMI_CEC_IO_SUCCESS) {
 			throw IOException();
 		}
-
-		HdmiCecSetRxCallback(nativeHandle, DriverReceiveCallback, 0);
-		HdmiCecSetTxCallback(nativeHandle, DriverTransmitCallback, 0);
 		status = OPENED;
     }
 }
@@ -143,7 +139,7 @@ void  DriverImpl::close(void) noexcept(false)
 		/* Use NULL as sentinel */
 		rQueue.offer(0);
 
-		int err = HdmiCecClose(nativeHandle);
+		int err = hdmiCecHal->Close(nativeHandle);
 		if (err != HDMI_CEC_IO_SUCCESS) {
             status = CLOSED;
 			throw IOException();
@@ -209,7 +205,7 @@ void  DriverImpl::writeAsync(const CECFrame &frame)  noexcept(false)
     	}
 		CCEC_LOG( LOG_DEBUG, "DriverImpl::write to call HdmiCecTxAsync\r\n");
 
-		int err = HdmiCecTxAsync(nativeHandle, buf, length);
+		int err = hdmiCecHal->TxAsync(nativeHandle, buf, length);
 
 		CCEC_LOG( LOG_DEBUG, ">>>>>>> >>>>> >>>> >> >> >\r\n");
 
@@ -248,7 +244,7 @@ void  DriverImpl::write(const CECFrame &frame)  noexcept(false)
 		int sendResult = HDMI_CEC_IO_SUCCESS;
 		CCEC_LOG( LOG_DEBUG, "DriverImpl::write to call HdmiCecTx\r\n");
 
-		int err = HdmiCecTx(nativeHandle, buf, length, &sendResult);
+		int err = hdmiCecHal->Tx(nativeHandle, buf, length, &sendResult);
 
 		CCEC_LOG( LOG_DEBUG, ">>>>>>> >>>>> >>>> >> >> >\r\n");
 
@@ -293,7 +289,7 @@ int DriverImpl::getLogicalAddress(int devType)
 	int logicalAddress = 0;
 	CCEC_LOG( LOG_DEBUG, "DriverImpl::getLogicalAddress called for devType : %d \r\n", devType);
 
-	HdmiCecGetLogicalAddress(nativeHandle, &logicalAddress);
+	hdmiCecHal->GetLogicalAddress(nativeHandle, &logicalAddress);
 
 	CCEC_LOG( LOG_DEBUG, "DriverImpl::getLogicalAddress got logical Address : %d \r\n", logicalAddress);
 	return logicalAddress;
@@ -305,7 +301,7 @@ void DriverImpl::getPhysicalAddress(unsigned int *physicalAddress)
     {AutoLock lock_(mutex);
         CCEC_LOG( LOG_DEBUG, "DriverImpl::getPhysicalAddress called \r\n");
 
-        HdmiCecGetPhysicalAddress(nativeHandle,physicalAddress);
+	        hdmiCecHal->GetPhysicalAddress(nativeHandle,physicalAddress);
 
         CCEC_LOG( LOG_DEBUG, "DriverImpl::getPhysicalAddress got physical Address : %x \r\n", *physicalAddress);
         return ;
@@ -322,7 +318,7 @@ void DriverImpl::removeLogicalAddress(const LogicalAddress &source)
 		}
 
 		logicalAddresses.remove(source);
-		HdmiCecRemoveLogicalAddress(nativeHandle, source.toInt());
+		hdmiCecHal->RemoveLogicalAddress(nativeHandle, source.toInt());
     }
 }
 
@@ -334,7 +330,7 @@ bool DriverImpl::addLogicalAddress(const LogicalAddress &source)
 			throw InvalidStateException();
 		}
 
-		int retErr =  HdmiCecAddLogicalAddress(nativeHandle, source.toInt());
+		int retErr =  hdmiCecHal->AddLogicalAddress(nativeHandle, source.toInt());
 
 		if (retErr == HDMI_CEC_IO_LOGICALADDRESS_UNAVAILABLE) {
 			throw AddressNotAvailableException();

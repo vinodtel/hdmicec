@@ -35,7 +35,8 @@ libRCEC_la_SOURCES = CECFrame.cpp \
                      MessageDecoder.cpp \
                      factoryImpl/HDMICecHalFactory.cpp \
                      factoryImpl/HDMICecRdkVHAL.cpp \
-                     factoryImpl/HDMICecAidlHAL.cpp
+                     factoryImpl/HDMICecAidlHAL.cpp \
+                     factoryImpl/ServiceManagerCheck.cpp
 
 libRCEC_la_LDFLAGS = -lpthread
 libRCEC_la_LIBADD = ${top_builddir}/osal/src/libRCECOSHal.la

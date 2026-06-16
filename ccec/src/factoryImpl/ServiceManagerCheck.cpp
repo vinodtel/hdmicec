@@ -12,6 +12,9 @@
 #include <cstdint>
 #include <linux/android/binder.h>
 
+// --- Internal implementation details ---
+namespace {
+
 // --- Pure Legacy 32-bit Architecture Layouts ---
 #pragma pack(push, 4)
 struct binder_write_read_v7 {
@@ -46,18 +49,19 @@ struct binder_transaction_data_v7 {
 #pragma pack(pop)
 
 // --- Configuration Constants ---
-#define BINDER_MMAP_SIZE_V7  (128 * 1024)
-#define BINDER_MMAP_SIZE_V8  (1024 * 1024) 
+constexpr uint32_t BINDER_MMAP_SIZE_V7  = (128 * 1024);
+constexpr uint32_t BINDER_MMAP_SIZE_V8  = (1024 * 1024);
+constexpr uint32_t BR_REPLY_V7          = 0x80247201; 
+constexpr uint32_t BR_REPLY_V8          = 0x80287203;
+constexpr uint32_t BR_REPLY_V7_ACTUAL   = 0x7206; 
+constexpr uint32_t BR_TRANSACTION_COMPLETE_V7 = 0x720c;
+constexpr uint32_t BR_OK_V7             = 0x7205;
+constexpr uint32_t PING_TRANSACTION     = 0x5F504E47; // '_PNG'
+
+// Macro definitions for internal use
 #define BINDER_VERSION       _IOWR('b', 9, struct binder_version)
 #define BINDER_WRITE_READ_V7 _IOWR('b', 1, struct binder_write_read_v7)
 #define BC_TRANSACTION_V7    _IOW('c', 0, struct binder_transaction_data_v7)
-
-constexpr uint32_t BR_REPLY_V7       = 0x80247201; 
-constexpr uint32_t BR_REPLY_V8       = 0x80287203;
-constexpr uint32_t BR_REPLY_V7_ACTUAL = 0x7206; 
-constexpr uint32_t BR_TRANSACTION_COMPLETE_V7 = 0x720c;
-constexpr uint32_t BR_OK_V7          = 0x7205;
-constexpr uint32_t PING_TRANSACTION  = 0x5F504E47; // '_PNG'
 
 // --- Unified Payload Aggregator Struct ---
 struct BinderTransaction {
@@ -67,7 +71,7 @@ struct BinderTransaction {
 };
 
 // Helper: Generates v7 structural packets
-BinderTransaction prepare_v7_transaction() {
+static BinderTransaction prepare_v7_transaction() {
     BinderTransaction tx;
     tx.ioctl_command = BINDER_WRITE_READ_V7;
 
@@ -78,7 +82,7 @@ BinderTransaction prepare_v7_transaction() {
     txn.data_size = 0;              
     txn.offsets_size = 0;
 
-    size_t tx_words = sizeof(txn) / sizeof(uint32_t);
+    const size_t tx_words = sizeof(txn) / sizeof(uint32_t);
     tx.write_payload.reserve(1 + tx_words);
     tx.write_payload.push_back(BC_TRANSACTION_V7);
     
@@ -89,7 +93,7 @@ BinderTransaction prepare_v7_transaction() {
 }
 
 // Helper: Generates v8 (Current System Context) structural packets
-BinderTransaction prepare_v8_transaction() {
+static BinderTransaction prepare_v8_transaction() {
     BinderTransaction tx;
     tx.ioctl_command = BINDER_WRITE_READ;
 
@@ -101,7 +105,7 @@ BinderTransaction prepare_v8_transaction() {
     txn.data_size = 0;              
     txn.offsets_size = 0;
 
-    size_t tx_words = sizeof(txn) / sizeof(uint32_t);
+    const size_t tx_words = sizeof(txn) / sizeof(uint32_t);
     tx.write_payload.reserve(1 + tx_words);
     tx.write_payload.push_back(BC_TRANSACTION);
 
@@ -112,22 +116,25 @@ BinderTransaction prepare_v8_transaction() {
 }
 
 // --- Common Protocol Engine Core ---
-bool execute_binder_ping(int binder_fd, int protocol_version) {
-    BinderTransaction tx = (protocol_version == 7) ? prepare_v7_transaction() : prepare_v8_transaction();
+static bool execute_binder_ping(const int binder_fd, const int protocol_version) {
+    const BinderTransaction tx = (protocol_version == 7) ? prepare_v7_transaction() : prepare_v8_transaction();
     uint32_t bytes_consumed = 0;
 
     CCEC_LOG(LOG_INFO, "[*] Routing Ping via version %d layout engine...\n", protocol_version);
 
     if (protocol_version == 7) {
         binder_write_read_v7 bwr{};
-        bwr.write_size = tx.write_payload.size() * sizeof(uint32_t);
+        const size_t write_size = tx.write_payload.size() * sizeof(uint32_t);
+        const size_t read_size = tx.read_payload.size() * sizeof(uint32_t);
+        bwr.write_size = write_size;
         bwr.write_consumed = 0;
         bwr.write_buffer = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(tx.write_payload.data()));
-        bwr.read_size = tx.read_payload.size() * sizeof(uint32_t);
+        bwr.read_size = read_size;
         bwr.read_consumed = 0;
         bwr.read_buffer = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(tx.read_payload.data()));
 
-        if (ioctl(binder_fd, tx.ioctl_command, &bwr) < 0) {
+        const unsigned long ioctl_cmd = tx.ioctl_command;
+        if (ioctl(binder_fd, ioctl_cmd, &bwr) < 0) {
             CCEC_LOG(LOG_ERROR, "[-] ioctl execution map allocation failed\n");
             return false;
         }
@@ -135,14 +142,17 @@ bool execute_binder_ping(int binder_fd, int protocol_version) {
     } else {
         struct binder_write_read bwr{};
         std::memset(&bwr, 0, sizeof(bwr));
-        bwr.write_size = tx.write_payload.size() * sizeof(uint32_t);
+        const size_t write_size = tx.write_payload.size() * sizeof(uint32_t);
+        const size_t read_size = tx.read_payload.size() * sizeof(uint32_t);
+        bwr.write_size = write_size;
         bwr.write_consumed = 0;
         bwr.write_buffer = reinterpret_cast<binder_uintptr_t>(tx.write_payload.data());
-        bwr.read_size = tx.read_payload.size() * sizeof(uint32_t);
+        bwr.read_size = read_size;
         bwr.read_consumed = 0;
         bwr.read_buffer = reinterpret_cast<binder_uintptr_t>(tx.read_payload.data());
 
-        if (ioctl(binder_fd, tx.ioctl_command, &bwr) < 0) {
+        const unsigned long ioctl_cmd = tx.ioctl_command;
+        if (ioctl(binder_fd, ioctl_cmd, &bwr) < 0) {
             CCEC_LOG(LOG_ERROR, "[-] ioctl execution map allocation failed: %s\n", std::strerror(errno));
             return false;
         }
@@ -152,12 +162,12 @@ bool execute_binder_ping(int binder_fd, int protocol_version) {
     // --- Unified Protocol Response Token Parsing Loop ---
     CCEC_LOG(LOG_INFO, "[*] Driver returned %u bytes of response telemetry.\n", bytes_consumed);
     
-    const uint32_t* read_ptr = tx.read_payload.data();
-    const uint32_t* read_end = read_ptr + (bytes_consumed / sizeof(uint32_t));
+    const uint32_t* const read_start = tx.read_payload.data();
+    const uint32_t* const read_end = read_start + (bytes_consumed / sizeof(uint32_t));
     bool service_manager_alive = false;
 
-    while (read_ptr < read_end) {
-        uint32_t token = *read_ptr++;
+    for (const uint32_t* read_ptr = read_start; read_ptr < read_end; ++read_ptr) {
+        const uint32_t token = *read_ptr;
         CCEC_LOG(LOG_INFO, "[*] Intercepted response token: 0x%x\n", token);
 
         if (token == BR_REPLY || token == BR_REPLY_V7_ACTUAL || token == BR_REPLY_V7 || token == BR_REPLY_V8) {
@@ -185,10 +195,12 @@ bool execute_binder_ping(int binder_fd, int protocol_version) {
     return service_manager_alive;
 }
 
+}  // namespace
+
 bool isServiceManagerAvailable() {
     bool service_manager_alive = false;
 
-    int binder_fd = open("/dev/binder", O_RDWR | O_CLOEXEC);
+    const int binder_fd = open("/dev/binder", O_RDWR | O_CLOEXEC);
     if (binder_fd < 0) {
         CCEC_LOG(LOG_ERROR, "[-] Failed to open /dev/binder\n");
         return service_manager_alive;
@@ -203,8 +215,8 @@ bool isServiceManagerAvailable() {
     }
     CCEC_LOG(LOG_INFO, "[+] Binder protocol version detected: %d\n", version.protocol_version);
 
-    uint32_t binder_map_size = (version.protocol_version == 7) ? BINDER_MMAP_SIZE_V7 : BINDER_MMAP_SIZE_V8;
-    void* mapped_mem = mmap(nullptr, binder_map_size, PROT_READ, MAP_PRIVATE, binder_fd, 0);
+    const size_t binder_map_size = (version.protocol_version == 7) ? BINDER_MMAP_SIZE_V7 : BINDER_MMAP_SIZE_V8;
+    void* const mapped_mem = mmap(nullptr, binder_map_size, PROT_READ, MAP_PRIVATE, binder_fd, 0);
     if (mapped_mem == MAP_FAILED) {
         CCEC_LOG(LOG_ERROR, "[-] Shared address space context instantiation failed\n");
         close(binder_fd);
@@ -212,7 +224,8 @@ bool isServiceManagerAvailable() {
     }
     CCEC_LOG(LOG_INFO, "[+] Memory mapped successfully\n");
 
-    service_manager_alive = execute_binder_ping(binder_fd, version.protocol_version);
+    const bool ping_result = execute_binder_ping(binder_fd, version.protocol_version);
+    service_manager_alive = ping_result;
 
     munmap(mapped_mem, binder_map_size);
     close(binder_fd);

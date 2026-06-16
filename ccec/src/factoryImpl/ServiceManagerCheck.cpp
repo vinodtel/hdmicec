@@ -19,20 +19,20 @@
  *
  */
 
-#include "ServiceManagerCheck.h"
-#include "ccec/Util.hpp"
-
 #include <cstddef>
+#include <cstdint>
+#include <cstring>
+#include <cstdio>
+#include <vector>
 #include <iostream>
 #include <fcntl.h>
 #include <sys/ioctl.h>
 #include <sys/mman.h>
 #include <unistd.h>
-#include <vector>
-#include <cstring>
-#include <cstdio>
-#include <cstdint>
 #include <linux/android/binder.h>
+
+#include "ServiceManagerCheck.h"
+#include "ccec/Util.hpp"
 
 // --- Internal implementation details ---
 namespace {

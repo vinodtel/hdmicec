@@ -76,17 +76,17 @@ private:
 // Used only as a fallback when AIDL reports no allocated addresses yet.
 std::vector<int32_t> preferredLogicalAddressesForDeviceType(int devType)
 {
-	// Common CEC type ids used in middleware:
-	// 0: TV, 1: RecordingDevice, 3: Tuner, 4: PlaybackDevice, 5: AudioSystem.
-	switch (devType) {
-		case 0: return std::vector<int32_t>{0}; // TV
-		case 1: return std::vector<int32_t>{1, 2, 9}; // Recorder
-		case 3: return std::vector<int32_t>{3, 6, 7, 10}; // Tuner
-		case 5: return std::vector<int32_t>{5}; // AudioSystem
-		case 4:
-		default:
-			return std::vector<int32_t>{4, 8, 11}; // PlaybackDevice fallback
-	}
+    // Common CEC type ids used in middleware:
+    // 0: TV, 1: RecordingDevice, 3: Tuner, 4: PlaybackDevice, 5: AudioSystem.
+    switch (devType) {
+        case 0: return std::vector<int32_t>{0}; // TV
+        case 1: return std::vector<int32_t>{1, 2, 9}; // Recorder
+        case 3: return std::vector<int32_t>{3, 6, 7, 10}; // Tuner
+        case 5: return std::vector<int32_t>{5}; // AudioSystem
+        case 4:
+        default:
+            return std::vector<int32_t>{4, 8, 11}; // PlaybackDevice fallback
+    }
 }
 
 HDMICecAidlHAL::HDMICecAidlHAL()
@@ -172,7 +172,7 @@ int HDMICecAidlHAL::open(int *handle)
 int HDMICecAidlHAL::close(int handle)
 {
     CCEC_LOG(LOG_INFO, "HDMICecAidlHAL::close invoked\n");
-	(void)handle;
+    (void)handle;
 
     if (mAidlController != nullptr) {
         android::sp<IHdmiCec> service = getAidlService();
@@ -210,8 +210,8 @@ int HDMICecAidlHAL::addLogicalAddress(int handle, int logicalAddresses)
     android::binder::Status status = mAidlController->addLogicalAddresses(addresses, &result);
 
     if (!status.isOk()) {
-    	CCEC_LOG(LOG_EXP, "Failed to add logical address via AIDL: %s\r\n", status.toString8().c_str());
-		throw IOException();
+        CCEC_LOG(LOG_EXP, "Failed to add logical address via AIDL: %s\r\n", status.toString8().c_str());
+        throw IOException();
     }
 
     if (!result) {
@@ -233,10 +233,10 @@ int HDMICecAidlHAL::removeLogicalAddress(int handle, int logicalAddresses)
     addresses.push_back(logicalAddresses);
     bool result = false;
     android::binder::Status status = mAidlController->removeLogicalAddresses(addresses, &result);
-	if (!status.isOk() || !result) {
-		CCEC_LOG(LOG_EXP, "Failed to remove logical address via AIDL: %s\n", status.toString8().c_str());
-		throw IOException();
-	}
+    if (!status.isOk() || !result) {
+        CCEC_LOG(LOG_EXP, "Failed to remove logical address via AIDL: %s\n", status.toString8().c_str());
+        throw IOException();
+    }
 
     CCEC_LOG(LOG_DEBUG, "Successfully removed logical address via AIDL\n");
     return 0;
@@ -251,43 +251,43 @@ int HDMICecAidlHAL::getLogicalAddress(int handle, int *logicalAddress)
     }
 
     *logicalAddress = 0;
-	if (mAidlService == nullptr) {
-		android::sp<IHdmiCec> service = getAidlService();
-		if (service == nullptr) {
+    if (mAidlService == nullptr) {
+        android::sp<IHdmiCec> service = getAidlService();
+        if (service == nullptr) {
             throw IOException();
-		}
-		mAidlService = service;
-	}
+        }
+        mAidlService = service;
+    }
 
     std::vector<int32_t> addresses;
     android::binder::Status status = mAidlService->getLogicalAddresses(&addresses);
     if (status.isOk() && addresses.size() > 0) {
         *logicalAddress = addresses[0];
     }else {
-		CCEC_LOG(LOG_WARN,
-			"DriverImpl::getLogicalAddress no allocated LA from AIDL (statusOk=%d, count=%zu). Trying fallback allocation.\r\n",
-			status.isOk() ? 1 : 0,
-			addresses.size());
-		if (mAidlController != nullptr) {
-			const std::vector<int32_t> preferred = preferredLogicalAddressesForDeviceType(*logicalAddress);
-			for (std::vector<int32_t>::const_iterator it = preferred.begin(); it != preferred.end(); ++it) {
-				std::vector<int32_t> candidate;
-				candidate.push_back(*it);
-				bool addResult = false;
-				android::binder::Status addStatus = mAidlController->addLogicalAddresses(candidate, &addResult);
-				CCEC_LOG(LOG_DEBUG,
-					"DriverImpl::getLogicalAddress fallback addLogicalAddresses candidate=%d addOk=%d addResult=%d\r\n",
-					candidate[0],
-					addStatus.isOk() ? 1 : 0,
-					addResult ? 1 : 0);
-				addresses.clear();
-				android::binder::Status retryStatus = mAidlService->getLogicalAddresses(&addresses);
-				if (retryStatus.isOk() && addresses.size() > 0) {
-					*logicalAddress = addresses[0];
-					break;
-				}
-			}
-		}
+        CCEC_LOG(LOG_WARN,
+            "DriverImpl::getLogicalAddress no allocated LA from AIDL (statusOk=%d, count=%zu). Trying fallback allocation.\r\n",
+            status.isOk() ? 1 : 0,
+            addresses.size());
+        if (mAidlController != nullptr) {
+            const std::vector<int32_t> preferred = preferredLogicalAddressesForDeviceType(*logicalAddress);
+            for (std::vector<int32_t>::const_iterator it = preferred.begin(); it != preferred.end(); ++it) {
+                std::vector<int32_t> candidate;
+                candidate.push_back(*it);
+                bool addResult = false;
+                android::binder::Status addStatus = mAidlController->addLogicalAddresses(candidate, &addResult);
+                CCEC_LOG(LOG_DEBUG,
+                    "DriverImpl::getLogicalAddress fallback addLogicalAddresses candidate=%d addOk=%d addResult=%d\r\n",
+                    candidate[0],
+                    addStatus.isOk() ? 1 : 0,
+                    addResult ? 1 : 0);
+                addresses.clear();
+                android::binder::Status retryStatus = mAidlService->getLogicalAddresses(&addresses);
+                if (retryStatus.isOk() && addresses.size() > 0) {
+                    *logicalAddress = addresses[0];
+                    break;
+                }
+            }
+        }
     }
 
     
@@ -314,6 +314,12 @@ void HDMICecAidlHAL::dispatchRx(unsigned char *buf, int len)
         return;
     }
 
+    if (buf != nullptr && len >= 1) {
+        const uint8_t srcLA = static_cast<uint8_t>((buf[0] >> 4) & 0x0F);
+        if (srcLA <= 0x0E) {
+            mSeenLogicalAddresses.insert(srcLA);
+        }
+    }
     mRxCb(0, mRxCbData, buf, len);
 }
 
@@ -353,8 +359,8 @@ int HDMICecAidlHAL::tx(int handle, const unsigned char *buf, int len, int *resul
 {
     (void)handle;
     if (mAidlController == nullptr) {
-		throw IOException();
-	}
+        throw IOException();
+    }
 
     if (result == nullptr) {
         CCEC_LOG(LOG_ERROR, "HDMICecAidlHAL::tx invalid result pointer\n");
@@ -366,12 +372,17 @@ int HDMICecAidlHAL::tx(int handle, const unsigned char *buf, int len, int *resul
         throw IOException();
     }
 
+    if(emulateAckForPollFrames(buf, length)) {
+        *result = 0;  // HDMI_CEC_IO_SUCCESS
+        return 0;
+    }
+
     std::vector<uint8_t> message(buf, buf + len);
     SendMessageStatus sendStatus;
     android::binder::Status status = mAidlController->sendMessage(message, &sendStatus);
     if (!status.isOk()) {
         CCEC_LOG(LOG_ERROR, "AIDL sendMessage failed: %s\r\n", status.toString8().c_str());
-		throw IOException();
+        throw IOException();
     }
 
     // Map AIDL SendMessageStatus to HAL error codes
@@ -406,7 +417,7 @@ int HDMICecAidlHAL::txAsync(int handle, const unsigned char *buf, int len)
     android::binder::Status status = mAidlController->sendMessage(message, &sendStatus);
     if (!status.isOk()) {
         CCEC_LOG(LOG_ERROR, "AIDL sendMessage failed: %s\r\n", status.toString8().c_str());
-		throw IOException();
+        throw IOException();
     }
 
     if (sendStatus == SendMessageStatus::BUSY) {
@@ -421,7 +432,7 @@ int HDMICecAidlHAL::txAsync(int handle, const unsigned char *buf, int len)
     return 0;
 }
 
-bool HDMICecAidlHAL::emulateAckForPollFrames(const unsigned char *buf, int len, std::set<uint8_t> &mSeenLogicalAddresses)
+bool HDMICecAidlHAL::emulateAckForPollFrames(const unsigned char *buf, int len)
 {
     if (len <= 1) {
         /*
@@ -446,28 +457,26 @@ bool HDMICecAidlHAL::emulateAckForPollFrames(const unsigned char *buf, int len, 
             /* Probe with a 2-byte directed frame (GiveDevicePowerStatus) */
             {
                 AutoLock lock_(mAidlMutex);
-                if (mAidlController != nullptr) {
-                    std::vector<uint8_t> probe;
-                    probe.reserve(2);
-                    probe.push_back(buf ? buf[0] : 0);
-                    probe.push_back(0x8F); // GiveDevicePowerStatus
+                std::vector<uint8_t> probe;
+                probe.reserve(2);
+                probe.push_back(buf ? buf[0] : 0);
+                probe.push_back(0x8F); // GiveDevicePowerStatus
 
-                    SendMessageStatus probeStatus = SendMessageStatus::BUSY;
-                    android::binder::Status aidlStatus = mAidlController->sendMessage(probe, &probeStatus);
-                    if (aidlStatus.isOk() && probeStatus == SendMessageStatus::ACK_STATE_0) {
-                        mSeenLogicalAddresses.insert(destination);
-                        CCEC_LOG(LOG_DEBUG,
-                            "HDMICecAidlHAL::emulateAckForPollFrames destination=0x%X ACKed by 2-byte probe. Emulating ack.\r\n",
-                            destination);
-                        return true;
-                    }
-
+                SendMessageStatus probeStatus = SendMessageStatus::BUSY;
+                android::binder::Status aidlStatus = mAidlController->sendMessage(probe, &probeStatus);
+                if (aidlStatus.isOk() && probeStatus == SendMessageStatus::ACK_STATE_0) {
+                    mSeenLogicalAddresses.insert(destination);
                     CCEC_LOG(LOG_DEBUG,
-                        "HDMICecAidlHAL::emulateAckForPollFrames destination=0x%X probe NACK/failed (aidlOk=%d status=%d).\r\n",
-                        destination,
-                        aidlStatus.isOk() ? 1 : 0,
-                        static_cast<int>(probeStatus));
+                        "HDMICecAidlHAL::emulateAckForPollFrames destination=0x%X ACKed by 2-byte probe. Emulating ack.\r\n",
+                        destination);
+                    return true;
                 }
+
+                CCEC_LOG(LOG_DEBUG,
+                    "HDMICecAidlHAL::emulateAckForPollFrames destination=0x%X probe NACK/failed (aidlOk=%d status=%d).\r\n",
+                    destination,
+                    aidlStatus.isOk() ? 1 : 0,
+                    static_cast<int>(probeStatus));
             }
         }
 
@@ -486,6 +495,3 @@ bool HDMICecAidlHAL::emulateAckForPollFrames(const unsigned char *buf, int len, 
 
     return false;
 }
-
-
-

@@ -160,20 +160,6 @@ public:
      * @return HDMI_CEC_IO_SUCCESS on success, or an error code.
      */
     virtual int getPhysicalAddress(int handle, unsigned int *physicalAddress) = 0;
-
-    /**
-     * @brief Emulate acknowledgment for poll frames.
-     *
-     * Legacy: Ignores this as the legacy HAL does not support emulating ACKs.
-     * AIDL:   Check Vdevice topology to determine emulation required or not
-     *
-     * @param[in] buf  Buffer containing the CEC frame.
-     * @param[in] len  Length of the CEC frame.
-     * @param[in,out] seenLogicalAddresses  Set of logical addresses seen on the bus.
-     * @return true if acknowledgment should be emulated, false otherwise.
-     */
-    virtual bool emulateAckForPollFrames(const unsigned char *buf, int len, std::set<uint8_t> &seenLogicalAddresses) = 0;
-
 };
 
 #endif // I_HDMI_CEC_HAL_H

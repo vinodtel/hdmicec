@@ -74,9 +74,6 @@ void DriverImpl::DriverReceiveCallback(int handle, void *callbackData, unsigned 
 		const uint8_t srcLA = static_cast<uint8_t>((buf[0] >> 4) & 0x0F);
 		if (srcLA <= 0x0E) {
 			DriverImpl& self = static_cast<DriverImpl&>(Driver::getInstance());
-			AutoLock lock_(self.mutex);
-			self.mSeenLogicalAddresses.insert(srcLA);
-			CCEC_LOG(LOG_DEBUG, "DriverReceiveCallback: recorded srcLA 0x%X\r\n", srcLA);
 		}
 	}
 
@@ -265,10 +262,6 @@ void  DriverImpl::write(const CECFrame &frame)  noexcept(false)
     	if (status != OPENED) {
     		throw InvalidStateException();
     	}
-
-		if(mHal->emulateAckForPollFrames(buf, length, mSeenLogicalAddresses)) {
-			return;
-		}
 
 		int sendResult = HDMI_CEC_IO_SUCCESS;
 		CCEC_LOG( LOG_DEBUG, "DriverImpl::write to call HdmiCecTx\r\n");

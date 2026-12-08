@@ -33,7 +33,7 @@ libRCEC_la_SOURCES = CECFrame.cpp \
                      Connection.cpp \
                      Driver.cpp \
                      MessageDecoder.cpp \
-                     factoryImpl/HDMICecHalFactory.cpp \
+                     factoryImpl/HalFactoryUtility.cpp \
                      factoryImpl/HDMICecRdkVHAL.cpp \
                      factoryImpl/HDMICecAidlHAL.cpp \
                      factoryImpl/ServiceManagerCheck.cpp

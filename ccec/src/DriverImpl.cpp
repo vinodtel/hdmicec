@@ -45,7 +45,7 @@
 #include "ccec/Exception.hpp"
 #include "DriverImpl.hpp"
 #include "ccec/OpCode.hpp"
-#include "factoryImpl/HDMICecHalFactory.h"
+#include "factoryImpl/HalFactoryUtility.h"
 
 using CCEC_OSAL::AutoLock;
 
@@ -85,7 +85,7 @@ void DriverImpl::DriverTransmitCallback(int handle, void *callbackData, int resu
 
 DriverImpl::DriverImpl() : status(CLOSED), nativeHandle(0)
 {
-	mHal = HDMICecHalFactory::Create();
+	mHal = HalFactoryUtility::Create();
 	CCEC_LOG( LOG_DEBUG, "Creating DriverImpl done\r\n");
 }
 

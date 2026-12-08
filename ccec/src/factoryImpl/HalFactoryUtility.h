@@ -15,17 +15,28 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
-*/
+ */
 
-#ifndef HDMI_CEC_HAL_FACTORY_H
-#define HDMI_CEC_HAL_FACTORY_H
+#pragma once
 
 #include "IHDMICecHal.h"
+#include <string>
+#include <unordered_map>
 #include <memory>
+#include <utils/String16.h>
 
-class HDMICecHalFactory {
+class HalFactoryUtility {
 public:
     static std::unique_ptr<IHDMICecHal> Create();
-};
 
-#endif // HDMI_CEC_HAL_FACTORY_H
+private:
+    enum class BackendType {
+        UNKNOWN,
+        LEGACY,
+        AIDL
+    };
+
+    static std::unordered_map<std::string, BackendType> mBackendType;
+    static bool mServiceManagerAvailable;
+    static bool isAidlServiceAvailable(const android::String16 &expectedServiceName);
+};

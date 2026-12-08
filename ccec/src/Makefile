@@ -30,7 +30,7 @@ OBJS:= CECFrame.o \
 	LibCCEC.o \
 	OpCode.o \
 	Util.o \
-	factoryImpl/HDMICecHalFactory.o \
+	factoryImpl/HalFactoryUtility.o \
 	factoryImpl/HDMICecRdkVHAL.o \
 	factoryImpl/HDMICecAidlHAL.o \
 	factoryImpl/ServiceManagerCheck.o \

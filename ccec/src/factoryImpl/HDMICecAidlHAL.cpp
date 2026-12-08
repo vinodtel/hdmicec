@@ -129,7 +129,7 @@ void HDMICecAidlHAL::initAidlService()
     sp<android::IServiceManager> sm = defaultServiceManager();
     if (sm != nullptr) {
         mAidlService = interface_cast<IHdmiCec>(
-            sm->getService(String16(IHdmiCec::serviceName().c_str())));
+            sm->checkService(String16(IHdmiCec::serviceName().c_str())));
         if (mAidlService == nullptr) {
             CCEC_LOG(LOG_EXP, "Failed to get AIDL HdmiCec service\r\n");
             throw IOException();
@@ -305,6 +305,7 @@ int HDMICecAidlHAL::getPhysicalAddress(int handle, unsigned int *physicalAddress
 {
     if (physicalAddress != nullptr) {
         *physicalAddress = 0x03000000;
+    }
 
     CCEC_LOG( LOG_DEBUG, "HDMICecAidlHAL::getPhysicalAddress completed\r\n");
 

@@ -36,17 +36,11 @@ bool AidlServiceUtility::isAidlServiceAvailable(const android::String16 &expecte
         return backendTypeIt->second == BackendType::AIDL;
     }
 
-    // TODO: Following lines are test code.Clean it up.
-    bool statusSDB =  isServiceRunningSDB("servicemanager.service");
-    bool statusShell =  isServiceRunningShell("servicemanager.service");
-
     if (!mServiceManagerAvailable) {
-        mServiceManagerAvailable = statusSDB || statusShell;
+        mServiceManagerAvailable = isServiceRunning("servicemanager.service");
     }
 
-    CCEC_LOG(LOG_INFO, "ServiceManagerCheck : statusSDB: %s, statusShell: %s, mServiceManagerAvailable: %s",
-        statusSDB ? "true" : "false",
-        statusShell ? "true" : "false",
+    CCEC_LOG(LOG_INFO, "ServiceManagerCheck : mServiceManagerAvailable: %s",
         mServiceManagerAvailable ? "true" : "false");
 
     if (mServiceManagerAvailable) {
@@ -65,7 +59,7 @@ AidlServiceUtility& AidlServiceUtility::getInstance() {
     return instance;
 }
 
-bool AidlServiceUtility::isServiceRunningSDB(const std::string& serviceName) {
+bool AidlServiceUtility::isServiceRunning(const std::string& serviceName) {
     sd_bus* bus = nullptr;
     sd_bus_error error = SD_BUS_ERROR_NULL;
     char* state = nullptr;
@@ -117,20 +111,6 @@ bool AidlServiceUtility::isServiceRunningSDB(const std::string& serviceName) {
     sd_bus_message_unref(reply);
     sd_bus_unref(bus);
 
-    CCEC_LOG(LOG_INFO, "Service %s running status: %s", serviceName.c_str(), isRunning ? "true" : "false");
-    return isRunning;
-}
-
-bool AidlServiceUtility::isServiceRunningShell(const std::string& serviceName) {
-    // Warning: Ensure serviceName is sanitized if it comes from untrusted input
-    std::string cmd = "systemctl is-active --quiet " + serviceName;
-    int status = std::system(cmd.c_str());
-
-    if (status == -1) {
-        CCEC_LOG(LOG_ERROR, "Failed to execute system command for service: %s", serviceName.c_str());
-        return false;
-    }
-    bool isRunning = (WIFEXITED(status) && WEXITSTATUS(status) == 0);
     CCEC_LOG(LOG_INFO, "Service %s running status: %s", serviceName.c_str(), isRunning ? "true" : "false");
     return isRunning;
 }
